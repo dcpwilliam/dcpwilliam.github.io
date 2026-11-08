@@ -1,0 +1,161 @@
+.filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    margin-bottom: 16rpx;
+}
+
+.btn-sm {
+    padding: 10rpx 20rpx;
+    font-size: 24rpx;
+    min-width: 88rpx;
+}
+
+.btn-disabled {
+    background: #eef2fb;
+    border-color: #eef2fb;
+    color: #8a94a6;
+}
+
+.result-list {
+    display: flex;
+    flex-direction: column;
+    margin-top: 20rpx;
+}
+
+.res-item {
+    display: flex;
+    align-items: center;
+    padding: 20rpx 22rpx;
+    margin-bottom: 16rpx;
+    border: 2rpx solid #e6eaf2;
+    border-radius: 18rpx;
+    background: #ffffff;
+}
+
+.res-item:last-child { margin-bottom: 0; }
+
+.res-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.res-name {
+    font-size: 28rpx;
+    font-weight: 700;
+}
+
+.res-meta {
+    margin-top: 6rpx;
+    color: #6b7689;
+    font-size: 22rpx;
+}
+
+.res-price {
+    margin: 0 18rpx;
+    text-align: right;
+}
+
+.res-px { font-size: 28rpx; font-weight: 700; }
+.res-chg { margin-top: 4rpx; font-size: 22rpx; font-weight: 600; }
+
+.holding-row {
+    padding: 22rpx;
+    margin-bottom: 18rpx;
+    border: 2rpx solid #e6eaf2;
+    border-radius: 18rpx;
+}
+
+.holding-top {
+    display: flex;
+    align-items: flex-start;
+}
+
+.holding-name {
+    flex: 1;
+    font-size: 28rpx;
+    font-weight: 700;
+}
+
+.holding-val {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    font-size: 28rpx;
+    font-weight: 700;
+}
+
+.pnl {
+    margin-top: 4rpx;
+    font-size: 22rpx;
+    font-weight: 600;
+}
+
+.del-btn {
+    display: flex;
+    width: 48rpx;
+    height: 48rpx;
+    margin-left: 16rpx;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12rpx;
+    background: #fdecec;
+    color: #e0322f;
+    font-size: 32rpx;
+    line-height: 1;
+}
+
+.holding-meta {
+    margin-top: 10rpx;
+    color: #6b7689;
+    font-size: 22rpx;
+}
+
+.holding-inputs {
+    display: flex;
+    margin-top: 20rpx;
+}
+
+.field {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    margin-right: 20rpx;
+}
+
+.field:last-child { margin-right: 0; }
+
+.field-label {
+    width: 96rpx;
+    color: #6b7689;
+    font-size: 22rpx;
+}
+
+.qty-input {
+    flex: 1;
+    min-width: 0;
+    padding: 12rpx 14rpx;
+    border: 2rpx solid #e6eaf2;
+    border-radius: 12rpx;
+    background: #fbfcff;
+    font-size: 26rpx;
+    text-align: right;
+}
+
+.summary {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 20rpx;
+}
+
+.sum-pill {
+    display: flex;
+    flex-direction: column;
+    min-width: 260rpx;
+    margin: 0 16rpx 16rpx 0;
+    padding: 18rpx 22rpx;
+    border-radius: 16rpx;
+    background: #f3f6fd;
+}
+
+.sum-name { color: #6b7689; font-size: 22rpx; }
+.sum-val { margin-top: 4rpx; font-size: 30rpx; font-weight: 700; }

@@ -1,0 +1,12 @@
+# WorkBuddy 内部数据与会话标记（不上传）
+.workbuddy/
+*.genie
+
+# macOS
+.DS_Store
+
+# 依赖与构建产物
+node_modules/
+dist/
+__pycache__/
+*.pyc

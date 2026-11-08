@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>智投 · 投资仪表盘</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="https://cdn.authing.co/packages/guard/5.2.0/guard.min.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo">智投</span>
+        <span class="brand-sub">投资标的 · 盯盘复盘 · 成就榜</span>
+      </div>
+      <div class="topbar-right" id="top-user"></div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="tab1">📊 标的搜索</button>
+      <button class="tab" data-tab="tab2">🔍 盯盘 / 复盘</button>
+      <button class="tab" data-tab="tab3">🏆 账户 / 成就榜</button>
+    </nav>
+
+    <main class="content">
+      <!-- TAB 1 -->
+      <section id="tab1" class="panel active">
+        <div class="card">
+          <h2 class="card-title">我的持仓 <span id="holding-count" class="badge">0</span></h2>
+          <div class="holdings" id="holdings-list"></div>
+          <div class="holdings-summary" id="holdings-summary"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">搜索投资标的</h2>
+          <p class="hint">支持 A股 / 港股 / 美股 及对应市场基金。输入代码或名称即可检索，点击加入自选持仓并填写持仓量。</p>
+          <div class="market-filters" id="market-filters"></div>
+          <input id="search-input" class="search-input" type="text" placeholder="输入代码或名称，如 茅台 / 00700 / AAPL / 510300" />
+          <div class="results" id="search-results"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2 -->
+      <section id="tab2" class="panel">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">每日盯盘 &amp; 复盘</h2>
+            <div class="actions">
+              <button class="btn" id="btn-watch">生成盯盘</button>
+              <button class="btn btn-primary" id="btn-review">生成复盘</button>
+            </div>
+          </div>
+          <p class="hint" id="report-date"></p>
+          <div class="report" id="report-area"></div>
+          <div class="actions" id="report-actions" style="display:none">
+            <button class="btn" id="btn-export">导出报告 (.txt)</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3 -->
+      <section id="tab3" class="panel">
+        <div class="card">
+          <h2 class="card-title">登录信息</h2>
+          <div id="login-area"></div>
+        </div>
+        <div class="card">
+          <h2 class="card-title">我的成就</h2>
+          <div class="ach-grid" id="ach-grid"></div>
+        </div>
+        <div class="card">
+          <h2 class="card-title">成就榜</h2>
+          <div class="leaderboard" id="leaderboard"></div>
+        </div>
+      </section>
+    </main>
+    <footer class="footnote">
+      本应用为演示版，行情数据由本地算法模拟生成（非真实行情），仅用于产品与教学演示，不构成任何投资建议。
+    </footer>
+  </div>
+
+  <script src="data.js"></script>
+  <!-- Authing Guard 登录组件（用户指定 CDN） -->
+  <script type="text/javascript" src="https://cdn.authing.co/packages/guard/5.2.0/guard.min.js"></script>
+  <script src="auth.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
