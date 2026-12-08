@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>二十四节围棋课 · 梁老师和他的朋友们</title>
+  <meta name="description" content="二十四节围棋课程，由浅入深，融合吴清源棋哲">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="bg-layer" aria-hidden="true"></div>
+  <div class="bg-veil" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><span class="stone black"></span><span class="stone white"></span></div>
+        <div class="brand-text">
+          <h1>梁老师和他的朋友们</h1>
+          <p>二十四节围棋课 · 循序渐进</p>
+        </div>
+      </div>
+      <nav class="tab-nav" aria-label="课程页导航">
+        <a class="tab-btn active" href="lessons.html" type="button"><span class="tab-icon">📖</span> 课程学习</a>
+        <a class="tab-btn" href="index.html#schedule" type="button"><span class="tab-icon">◷</span> 去预约</a>
+        <a class="tab-btn" href="index.html" type="button"><span class="tab-icon">←</span> 返回主页</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <div class="hero">
+      <span class="eyebrow">围棋课程 · 从浅入深</span>
+      <h2>二十四节围棋课</h2>
+      <p>四段旅程，从认识棋盘到体悟吴清源的平衡之道。点击左侧课程开始学习，读完可标记为已学。</p>
+    </div>
+
+    <div class="card progress-panel">
+      <div class="row-between">
+        <div><strong>学习进度</strong> <span id="progressText" class="progress-text">0 / 24 节已完成</span></div>
+        <button id="resetProgress" class="btn btn-ghost btn-sm" type="button">重置进度</button>
+      </div>
+      <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+    </div>
+
+    <div id="stageTabs" class="stage-tabs" role="tablist" aria-label="课程阶段筛选"></div>
+
+    <div class="learn-layout">
+      <aside class="card lesson-sidebar" aria-label="课程目录">
+        <div id="lessonNav" class="lesson-nav"></div>
+      </aside>
+      <section id="lessonDetail" class="card lesson-detail" aria-live="polite"></section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>梁老师和他的朋友们 · 以棋会友，以礼修身</p>
+    <p class="footer-sub">学习进度保存在本地浏览器 · 童话里的围棋屋</p>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/lessons.js"></script>
+</body>
+</html>

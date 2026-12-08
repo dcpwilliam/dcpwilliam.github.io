@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>梁老师和他的朋友们 · 围棋童话屋</title>
+  <meta name="description" content="围棋启蒙、课程预约与学习档案 —— 梁老师和他的朋友们">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- 童话风背景 -->
+  <div class="bg-layer" aria-hidden="true"></div>
+  <div class="bg-veil" aria-hidden="true"></div>
+
+  <!-- 顶部 -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <span class="stone black"></span><span class="stone white"></span>
+        </div>
+        <div class="brand-text">
+          <h1>梁老师和他的朋友们</h1>
+          <p>一盘棋 · 一段缘 · 一场童话</p>
+        </div>
+      </div>
+      <nav class="tab-nav" aria-label="主导航">
+        <button class="tab-btn active" data-tab="learn" type="button">
+          <span class="tab-icon">♟</span> 围棋学堂
+        </button>
+        <button class="tab-btn" data-tab="schedule" type="button">
+          <span class="tab-icon">◷</span> 时间表 · 预约
+        </button>
+        <button class="tab-btn" data-tab="mine" type="button">
+          <span class="tab-icon">✦</span> 我的预约
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+
+    <!-- ================= 模块 1：围棋学堂 ================= -->
+    <section id="tab-learn" class="tab-panel active" aria-label="围棋学堂">
+      <div class="hero">
+        <span class="eyebrow">围棋启蒙 · 从心开始</span>
+        <h2>方寸之间，看见整个宇宙</h2>
+        <p>围棋起源于中国，已有四千多年历史。它不只是胜负的游戏，更是一场关于平衡、礼仪与思考的修行。梁老师将带你从零开始，一步步走进这黑白相间的奇妙世界。</p>
+      </div>
+
+      <div class="learn-grid">
+        <!-- 交互棋盘 -->
+        <div class="card board-card">
+          <div class="card-head">
+            <h3>试试摆一盘棋 <span class="head-emoji">⚫⚪</span></h3>
+            <p>点击交叉点落子，感受棋子与"气"的关系</p>
+          </div>
+          <div class="board-wrap">
+            <div id="demoBoard" class="board" role="grid" aria-label="九路围棋演示棋盘"></div>
+          </div>
+          <div class="board-controls">
+            <div class="color-switch" role="group" aria-label="选择棋子颜色">
+              <button class="color-btn active" data-color="black" type="button"><span class="dot black"></span> 执黑</button>
+              <button class="color-btn" data-color="white" type="button"><span class="dot white"></span> 执白</button>
+            </div>
+            <button id="clearBoard" class="btn btn-ghost btn-sm" type="button">清空棋盘</button>
+          </div>
+          <div class="board-tip" id="boardTip">提示：棋子周围的空交叉点叫做「气」，没有气的棋子会被提走。</div>
+        </div>
+
+        <!-- 知识卡片 -->
+        <div class="knowledge-column">
+          <div class="card">
+            <div class="card-head"><h3>围棋是什么？</h3></div>
+            <p class="intro-text">两人对局，执黑先走，轮流在棋盘交叉点落子。以围地多少决定胜负——棋盘上看似简单的黑白云子，却蕴含着无穷的变化与人生的智慧。</p>
+            <div class="mini-facts">
+              <div class="fact"><strong>19×19</strong><span>标准棋盘路数</span></div>
+              <div class="fact"><strong>361</strong><span>交叉点总数</span></div>
+              <div class="fact"><strong>4,000+</strong><span>年历史</span></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>几条入门理论</h3></div>
+            <div class="concept-list">
+              <div class="concept"><span class="concept-num">01</span><div><strong>气与提子</strong><p>棋子相邻的空格是它的"气"，气尽则被提。</p></div></div>
+              <div class="concept"><span class="concept-num">02</span><div><strong>金角银边草肚皮</strong><p>角上最容易围地，边下次之，中腹最难。</p></div></div>
+              <div class="concept"><span class="concept-num">03</span><div><strong>棋形与效率</strong><p>好形舒展有力，恶形凝滞低效；少子多行远。</p></div></div>
+              <div class="concept"><span class="concept-num">04</span><div><strong>厚势与大局</strong><p>厚棋可向外的势力发展，莫贪一隅而失全局。</p></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 吴清源哲理 -->
+      <div class="card philosophy-card">
+        <div class="philosophy-inner">
+          <div class="quote-mark" aria-hidden="true">“</div>
+          <div class="philosophy-text">
+            <span class="eyebrow">吴清源 · 六合之棋</span>
+            <h3>围棋的理想，是追求全局的调和与平衡</h3>
+            <p>吴清源先生认为，围棋的最高境界不是一味厮杀，而是让棋盘的每一处都达到动态的和谐。不偏执于一角，不逞强于一时的得失——这种"中正"之道，正是梁老师课程希望带给每一位朋友的思考方式。</p>
+            <div class="philosophy-tags"><span>调和</span><span>平衡</span><span>中正</span><span>礼仪</span></div>
+          </div>
+          <div class="philosophy-figure" aria-hidden="true">
+            <div class="figure-board">
+              <div class="figure-row"><i class="s b"></i><i></i><i class="s w"></i><i></i><i></i></div>
+              <div class="figure-row"><i></i><i class="s b"></i><i class="s w"></i><i></i><i></i></div>
+              <div class="figure-row"><i class="s w"></i><i class="s w"></i><i class="s b"></i><i></i><i></i></div>
+              <div class="figure-row"><i></i><i></i><i></i><i class="s b"></i><i></i></div>
+              <div class="figure-row"><i></i><i></i><i></i><i></i><i class="s b"></i></div>
+            </div>
+            <small>黑白相生 · 动静相宜</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- 课程概览 -->
+      <div class="card lessons-card">
+        <div class="card-head row-between">
+          <div><h3>二十四节课程 <span class="head-emoji">📖</span></h3><p>由浅入深，循序渐进，融合吴清源棋哲</p></div>
+          <div class="head-actions">
+            <a class="btn btn-primary btn-sm" href="lessons.html">进入课程学习 →</a>
+            <button class="btn btn-ghost btn-sm" data-goto="schedule" type="button">去预约课程</button>
+          </div>
+        </div>
+        <div id="lessonPreview" class="lesson-preview"></div>
+      </div>
+    </section>
+
+    <!-- ================= 模块 2：时间表与预约 ================= -->
+    <section id="tab-schedule" class="tab-panel" aria-label="时间表与预约">
+      <div class="hero">
+        <span class="eyebrow">梁老师的时间表</span>
+        <h2>选一个时间，来下一盘棋吧</h2>
+        <p>工作日 <strong>18:00–21:00</strong>，周末 <strong>10:00–18:00</strong> 可约。点击空闲时段填写预约，选中课程后即可提交。</p>
+      </div>
+
+      <div class="card schedule-card">
+        <div class="card-head row-between week-head">
+          <div><h3 id="weekTitle">本周课程表</h3><p id="weekRange"></p></div>
+          <div class="week-nav">
+            <button id="prevWeek" class="btn btn-ghost btn-sm" type="button">‹ 上一周</button>
+            <button id="nextWeek" class="btn btn-ghost btn-sm" type="button">下一周 ›</button>
+          </div>
+        </div>
+        <div class="legend">
+          <span><i class="legend-dot free"></i> 可预约</span>
+          <span><i class="legend-dot booked"></i> 已被预约</span>
+          <span><i class="legend-dot idle"></i> 非可约时段</span>
+        </div>
+        <div id="weekGrid" class="week-grid"></div>
+        <div class="schedule-foot">
+          <p>💡 每节课时长 1 小时。预约后可在「我的预约」中查看或取消。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 模块 3：我的预约 ================= -->
+    <section id="tab-mine" class="tab-panel" aria-label="我的预约">
+      <div class="hero">
+        <span class="eyebrow">我的棋谱</span>
+        <h2>每一盘棋，都值得被记住</h2>
+        <p>这里记录着你的课程预约与学习足迹。课程时间过后，会自动归入「已参加的课程」。</p>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-num" id="statUpcoming">0</div><div class="stat-label">即将到来</div></div>
+        <div class="stat-card"><div class="stat-num" id="statAttended">0</div><div class="stat-label">已参加课程</div></div>
+        <div class="stat-card"><div class="stat-num" id="statHours">0</div><div class="stat-label">累计学习时长 (h)</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>即将到来的预约 <span class="head-emoji">⏳</span></h3></div>
+        <div id="upcomingList" class="booking-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>已经参加过的课程 <span class="head-emoji">🏅</span></h3></div>
+        <div id="attendedList" class="booking-list"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>梁老师和他的朋友们 · 以棋会友，以礼修身</p>
+    <p class="footer-sub">数据在浏览器中本地保存 · 童话里的围棋屋</p>
+  </footer>
+
+  <!-- 预约弹窗 -->
+  <div id="bookingModal" class="modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalTitle">预约课程</h3>
+        <button class="close-btn" type="button" data-close-modal aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="booking-slot-info" id="slotInfo"></div>
+        <div class="form-group">
+          <label class="form-label" for="bookingName">你的称呼 <span class="required">*</span></label>
+          <input class="form-control" id="bookingName" type="text" placeholder="例如：小明 / 梁老师的朋友" maxlength="30">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="courseSelect">选择课程 <span class="required">*</span></label>
+          <select class="form-control" id="courseSelect"></select>
+          <p class="form-help" id="courseHelp">课程由浅入深编排，建议按顺序学习。</p>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="bookingNote">想对梁老师说的话（选填）</label>
+          <textarea class="form-control" id="bookingNote" rows="3" placeholder="例如：这是第一节课，请多指教！" maxlength="200"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" type="button" data-close-modal>再想想</button>
+        <button class="btn btn-primary" id="submitBooking" type="button">确认预约</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 提示 -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
