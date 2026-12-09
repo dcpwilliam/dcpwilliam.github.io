@@ -305,8 +305,20 @@
     toast('预约已取消', 'success');
   }
 
+  /* ---------- 访问统计 ---------- */
+  // 主页每次打开都调用一次 Authing 公共服务接口进行访问计数。
+  // 静默处理：接口异常或本地 file:// 环境失败时，不影响页面正常使用。
+  function trackVisit() {
+    const url = 'https://console.authing.cn/public/service/21396431-d659-48b0-b2d1-c43883608dc6';
+    try {
+      fetch(url, { method: 'GET', mode: 'cors', credentials: 'omit', cache: 'no-store' })
+        .catch(function () { /* 统计失败不影响页面 */ });
+    } catch (e) { /* 不支持 fetch 的环境直接跳过 */ }
+  }
+
   /* ---------- 启动 ---------- */
   document.addEventListener('DOMContentLoaded', function () {
+    trackVisit();
     initTabs(); initBoard(); renderLessonPreview(); renderWeek(); renderMine();
     const hash = (location.hash || '').replace('#', '');
     if (hash === 'schedule' || hash === 'mine') switchTab(hash);
