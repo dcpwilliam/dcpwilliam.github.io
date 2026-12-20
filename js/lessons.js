@@ -114,6 +114,11 @@
           return '<button class="quiz-option" data-idx="' + i + '" type="button">' + String.fromCharCode(65 + i) + '. ' + escapeHtml(o) + '</button>';
         }).join('') + '</div><div id="quizFeedback" class="quiz-feedback"></div></div>';
     }
+    const tasks = (c.tsumego && c.tsumego.length) ? c.tsumego : null;
+    html += '<div class="board-quiz-section"><h3>棋盘试一试 · ' +
+      (tasks ? '死活题挑战' : '自由摆棋') + '</h3>' +
+      (tasks ? tasks.map(function (t, i) { return '<div class="gb-mount" id="gbMount-' + i + '"></div>'; }).join('')
+        : '<div class="gb-mount" id="gbMount-free"></div>') + '</div>';
     if (c.tip) html += '<div class="detail-tip"><span>课后实践</span>' + escapeHtml(c.tip) + '</div>';
     html += '<div class="note-block"><h3>我的学习笔记</h3>' +
       '<textarea id="lessonNote" class="form-control" rows="3" placeholder="写下这节课的心得或疑问，会自动保存...">' + escapeHtml(savedNote) + '</textarea>' +
@@ -125,6 +130,23 @@
       '<button class="btn btn-primary" id="nextLesson" type="button"' + (index === courses.length - 1 ? ' disabled' : '') + '>下一节 →</button>' +
       '</div>';
     $('#lessonDetail').innerHTML = html;
+
+    if (window.GoBoard) {
+      if (tasks) {
+        tasks.forEach(function (t, i) {
+          window.GoBoard.mount($('#gbMount-' + i), {
+            title: t.title, desc: t.desc, setup: t.setup, player: t.player,
+            goal: t.goal, hints: t.hints, explain: t.explain,
+            onSuccess: function () { toast('太棒了，这道死活题解开了！', 'success'); }
+          });
+        });
+      } else {
+        window.GoBoard.mount($('#gbMount-free'), {
+          title: '自由小棋盘',
+          desc: '选黑棋或白棋随意落子，试试数气、连接与提子。'
+        });
+      }
+    }
 
     if (quiz) {
       $$('.quiz-option').forEach(function (btn) {
