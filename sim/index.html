@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<link rel="icon" href="data:," />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>具身对弈 · KataGo 双臂机器人围棋仿真</title>
+<script type="importmap">
+{"imports": {"three": "./vendor/three.module.js"}}
+</script>
+<style>
+  :root{
+    --glass: rgba(14, 22, 32, 0.64);
+    --line: rgba(140, 226, 214, 0.18);
+    --accent: #5ce8d2;
+    --text: #eaf3f2;
+    --muted: #8fa5aa;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ width:100%; height:100%; overflow:hidden; background:#070c12; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",sans-serif; color:var(--text); }
+  #stage{ position:fixed; inset:0; }
+  canvas{ display:block; }
+
+  .panel{
+    position:fixed; background:var(--glass); border:1px solid var(--line);
+    backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    border-radius:14px; box-shadow:0 12px 40px rgba(0,0,0,.35);
+  }
+  #title{ top:22px; left:24px; padding:16px 20px; min-width:270px; }
+  #title .eyebrow{ font-size:10px; letter-spacing:.24em; color:var(--accent); text-transform:uppercase; margin-bottom:7px; }
+  #title h1{ font-size:19px; font-weight:600; letter-spacing:.04em; }
+  #title p{ font-size:11px; color:var(--muted); margin-top:6px; letter-spacing:.04em; }
+
+  #hint{ top:24px; right:24px; padding:9px 14px; font-size:11px; color:var(--muted); letter-spacing:.03em; }
+  #hint b{ color:var(--text); font-weight:500; }
+
+  #difficulty{ top:66px; right:24px; padding:11px 14px; width:252px; transition:padding .2s ease; }
+  #difficulty.collapsed{ padding:7px 12px; width:auto; min-width:132px; }
+  #difficulty .head{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  #difficulty .head .label{ font-size:10px; letter-spacing:.16em; color:var(--muted); text-transform:uppercase; }
+  #difficulty .head .tag{ font-size:9px; letter-spacing:.1em; color:var(--accent); background:rgba(92,232,210,.12); border:1px solid rgba(92,232,210,.25); padding:2px 7px; border-radius:6px; }
+  #cfg-toggle{ display:inline-flex; align-items:center; gap:5px; padding:3px 7px; font-size:10px; letter-spacing:.08em; color:var(--accent); border:1px solid rgba(92,232,210,.28); border-radius:7px; background:rgba(92,232,210,.08); }
+  #cfg-toggle:hover{ background:rgba(92,232,210,.18); }
+  #cfg-toggle .chev{ display:inline-block; transition:transform .2s ease; font-size:9px; }
+  #difficulty.collapsed #cfg-toggle .chev{ transform:rotate(-90deg); }
+  #cfg-body{ margin-top:11px; transition:opacity .2s ease; }
+  #difficulty.collapsed #cfg-body{ display:none; }
+  .cfg-sub{ font-size:9px; letter-spacing:.14em; color:var(--muted); text-transform:uppercase; margin:0 0 6px; }
+  .modes{ display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-bottom:12px; }
+  .mode-btn{ background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.08); color:var(--muted); font-size:11px; padding:7px 0; border-radius:8px; cursor:pointer; transition:all .18s ease; font-family:inherit; }
+  .mode-btn:hover{ color:var(--text); border-color:rgba(92,232,210,.35); }
+  .mode-btn.active{ background:rgba(92,232,210,.18); border-color:rgba(92,232,210,.5); color:var(--accent); font-weight:600; }
+  .levels{ display:grid; grid-template-columns:repeat(5,1fr); gap:5px; }
+  #stage.can-place canvas{ cursor:crosshair; }
+  .lv{
+    background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.08);
+    color:var(--muted); font-size:11px; padding:7px 0; border-radius:8px;
+    cursor:pointer; transition:all .18s ease; font-family:inherit; text-align:center;
+  }
+  .lv:hover{ color:var(--text); border-color:rgba(92,232,210,.35); }
+  .lv.active{ background:rgba(92,232,210,.18); border-color:rgba(92,232,210,.5); color:var(--accent); font-weight:600; }
+  #ai-info{ margin-top:10px; padding-top:9px; border-top:1px solid var(--line); font-size:10px; color:var(--muted); line-height:1.65; }
+  #ai-info .row{ display:flex; justify-content:space-between; gap:8px; }
+  #ai-info .row span:last-child{ color:var(--text); font-variant-numeric:tabular-nums; }
+  #ai-info .dot{ display:inline-block; width:6px; height:6px; border-radius:50%; background:#e0a353; margin-right:6px; vertical-align:middle; }
+  #ai-info .dot.on{ background:var(--accent); box-shadow:0 0 8px var(--accent); }
+
+  #status{ bottom:24px; left:24px; padding:12px 16px; display:flex; align-items:center; gap:16px; }
+  .stat{ display:flex; flex-direction:column; gap:3px; }
+  .stat .k{ font-size:9px; letter-spacing:.16em; color:var(--muted); text-transform:uppercase; }
+  .stat .v{ font-size:15px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .stat .v.phase{ color:var(--accent); font-size:13px; }
+  .sep{ width:1px; height:28px; background:var(--line); }
+
+  #controls{ bottom:24px; right:24px; padding:8px; display:flex; align-items:center; gap:6px; }
+  button{ background:transparent; border:1px solid transparent; color:var(--text); font-size:12px; padding:8px 12px; border-radius:9px; cursor:pointer; transition:all .18s ease; white-space:nowrap; font-family:inherit; }
+  button:hover{ background:rgba(92,232,210,.1); color:var(--accent); }
+  button.active{ background:rgba(92,232,210,.16); border-color:rgba(92,232,210,.35); color:var(--accent); }
+  .csep{ width:1px; height:20px; background:var(--line); margin:0 2px; }
+
+  #loading{
+    position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    background:#070c12; z-index:10; transition:opacity .6s ease;
+  }
+  #loading.hide{ opacity:0; pointer-events:none; }
+  #loading-box{ text-align:center; }
+  #loading-title{ font-size:13px; letter-spacing:.22em; color:var(--accent); margin-bottom:12px; }
+  #loading-text{ font-size:11px; letter-spacing:.06em; color:var(--muted); }
+  #loading-bar{ width:220px; height:2px; margin:16px auto 0; background:rgba(92,232,210,.12); border-radius:2px; overflow:hidden; }
+  #loading-fill{ height:100%; width:8%; background:var(--accent); transition:width .35s ease; }
+
+  #result{
+    display:none; left:50%; top:50%; transform:translate(-50%,-50%);
+    padding:26px 34px; text-align:center; min-width:320px; z-index:6;
+    background:rgba(12,20,30,.9); box-shadow:0 20px 70px rgba(0,0,0,.65);
+  }
+  #result.show{ display:block; }
+  #result .r-eyebrow{ font-size:9px; letter-spacing:.22em; color:var(--accent); margin-bottom:8px; }
+  #result .r-title{ font-size:24px; font-weight:600; letter-spacing:.06em; margin-bottom:10px; }
+  #result .r-score{ font-size:15px; color:var(--accent); font-variant-numeric:tabular-nums; margin-bottom:12px; }
+  #result .r-detail{ font-size:11px; color:#b7cbcf; line-height:2; margin-bottom:18px; }
+  #btn-again{ border:1px solid rgba(92,232,210,.45); background:rgba(92,232,210,.14); color:var(--accent); border-radius:999px; padding:8px 24px; font-size:12px; }
+
+  @media (max-width:720px){
+    #title{ top:14px; left:14px; padding:12px 14px; min-width:0; }
+    #title h1{ font-size:15px; }
+    #hint{ display:none; }
+    #difficulty{ top:62px; right:14px; width:210px; padding:10px 11px; }
+    #difficulty.collapsed{ width:auto; min-width:132px; padding:6px 10px; }
+    #status{ bottom:84px; left:14px; right:14px; gap:8px; padding:10px 12px; justify-content:space-between; }
+    #status .stat .v{ font-size:12px; }
+    #result{ min-width:0; width:calc(100% - 32px); }
+    #controls{ bottom:14px; left:14px; right:14px; justify-content:center; flex-wrap:wrap; }
+    button{ padding:7px 9px; font-size:11px; }
+  }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="loading">
+  <div id="loading-box">
+    <div id="loading-title">KATAGO · EMBODIED GO</div>
+    <div id="loading-text">正在启动 KataGo 对弈引擎…</div>
+    <div id="loading-bar"><div id="loading-fill"></div></div>
+  </div>
+</div>
+
+<div id="title" class="panel">
+  <div class="eyebrow">Embodied Go · KataGo</div>
+  <h1>具身对弈仿真</h1>
+  <p>19 路标准棋盘 · 双臂同步落子 · KataGo 实时对弈</p>
+</div>
+
+<div id="hint" class="panel"><b>拖拽</b> 旋转视角 &nbsp;·&nbsp; <b>滚轮</b> 缩放 &nbsp;·&nbsp; <b>空格</b> 暂停</div>
+
+<div id="difficulty" class="panel">
+  <div class="head">
+    <span class="label">对弈配置</span>
+    <span style="display:flex;align-items:center;gap:6px;">
+      <span class="tag">KATAGO</span>
+      <button id="cfg-toggle" type="button" title="隐藏 / 展开配置"><span id="cfg-toggle-text">收起</span><span class="chev">▾</span></button>
+    </span>
+  </div>
+  <div id="cfg-body">
+    <div class="cfg-sub">对弈模式</div>
+    <div class="modes" id="modes">
+      <button class="mode-btn active" data-mode="ai" type="button">机器人对弈</button>
+      <button class="mode-btn" data-mode="human" type="button">与人对弈</button>
+    </div>
+    <div class="cfg-sub" id="lv-label">KataGo 对弈难度 · 白方</div>
+    <div class="levels" id="levels">
+      <button class="lv" data-lv="easy" type="button">入门</button>
+      <button class="lv" data-lv="casual" type="button">轻松</button>
+      <button class="lv active" data-lv="normal" type="button">标准</button>
+      <button class="lv" data-lv="strong" type="button">进阶</button>
+      <button class="lv" data-lv="master" type="button">大师</button>
+    </div>
+    <div id="ai-info">
+      <div class="row"><span><i class="dot" id="ai-dot"></i><span id="ai-state">引擎加载中</span></span><span id="ai-visits">—</span></div>
+      <div class="row"><span id="ai-winrate-label">黑方胜率</span><span id="ai-winrate">—</span></div>
+      <div class="row"><span>对手强度</span><span id="ai-detail">—</span></div>
+      <div class="row"><span>打劫禁着点</span><span id="ko-info">无</span></div>
+    </div>
+  </div>
+</div>
+
+<div id="status" class="panel">
+  <div class="stat"><span class="k">手数</span><span class="v" id="v-move">00</span></div>
+  <div class="sep"></div>
+  <div class="stat"><span class="k">执子</span><span class="v" id="v-side">黑 + 白 · 双臂</span></div>
+  <div class="sep"></div>
+  <div class="stat"><span class="k">提子</span><span class="v" id="v-capture">0 : 0</span></div>
+  <div class="sep"></div>
+  <div class="stat"><span class="k">动作</span><span class="v phase" id="v-phase">等待引擎</span></div>
+</div>
+
+<div id="controls" class="panel">
+  <button id="btn-play" class="active">暂停</button>
+  <button id="btn-speed">1×</button>
+  <div class="csep"></div>
+  <button id="btn-orbit" class="active">环绕</button>
+  <button id="btn-top">俯视</button>
+  <button id="btn-close">特写</button>
+  <div class="csep"></div>
+  <button id="btn-pass" style="display:none" title="停一手（P）">停一手</button>
+  <button id="btn-reset">重开</button>
+</div>
+
+<div id="result" class="panel">
+  <div class="r-eyebrow">GAME OVER · CHINESE RULES</div>
+  <div class="r-title" id="r-title">终局</div>
+  <div class="r-score" id="r-score">—</div>
+  <div class="r-detail" id="r-detail">—</div>
+  <button id="btn-again" type="button">再来一局</button>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from './vendor/OrbitControls.js';
+
+// ============ KataGo 引擎（Web Worker 内 WASM） ============
+const LEVELS = {
+  easy:   { label:'入门', visits:12,  wideRootNoise:1.40, rootPolicyTemperature:1.70, maxTime:3  },
+  casual: { label:'轻松', visits:30,  wideRootNoise:0.80, rootPolicyTemperature:1.35, maxTime:5  },
+  normal: { label:'标准', visits:70,  wideRootNoise:0.35, rootPolicyTemperature:1.12, maxTime:8  },
+  strong: { label:'进阶', visits:160, wideRootNoise:0.10, rootPolicyTemperature:1.00, maxTime:15 },
+  master: { label:'大师', visits:320, wideRootNoise:0.00, rootPolicyTemperature:1.00, maxTime:24 }
+};
+// 黑方（具身机器人）固定中等强度，保证棋形稳定；白方强度由难度选择控制
+const BLACK_CFG = { visits:70, wideRootNoise:0.25, rootPolicyTemperature:1.08, maxTime:8 };
+const KOMI = 7.5;
+const COLS = 'ABCDEFGHJKLMNOPQRST';
+const parseGtp = m => {
+  if(!m || /^pass$/i.test(m)) return null;
+  const x = COLS.indexOf(String(m[0]).toUpperCase());
+  const y = 19 - parseInt(String(m).slice(1), 10);
+  return (x>=0 && y>=0 && y<19) ? [x,y] : null;
+};
+
+const loadingEl = document.getElementById('loading');
+const loadingText = document.getElementById('loading-text');
+const loadingFill = document.getElementById('loading-fill');
+const aiDot = document.getElementById('ai-dot');
+const aiState = document.getElementById('ai-state');
+const aiVisits = document.getElementById('ai-visits');
+const aiWinrate = document.getElementById('ai-winrate');
+const aiDetail = document.getElementById('ai-detail');
+
+let currentLevel = 'normal';
+let mode = 'ai'; // 'ai' = 机器人执黑 vs KataGo 执白；'human' = 人执黑 vs 机器人(白，KataGo 驱动)
+let humanTurn = true;
+let engineReady = false;
+const kgWorker = new Worker('./vendor/katago/katago-worker.js', { type:'module' });
+let kgQueryId = 0;
+const kgPending = new Map();
+
+kgWorker.onmessage = e => {
+  const m = e.data;
+  if(m.type === 'status'){
+    loadingText.textContent = m.text;
+    loadingFill.style.width = m.pct + '%';
+  } else if(m.type === 'ready'){
+    engineReady = true;
+    loadingFill.style.width = '100%';
+    loadingText.textContent = 'KataGo 就绪 · 开始对弈';
+    aiDot.classList.add('on');
+    aiState.textContent = 'KataGo 就绪';
+    aiDetail.textContent = LEVELS[currentLevel].label;
+    setTimeout(()=>loadingEl.classList.add('hide'), 350);
+  } else if(m.type === 'error'){
+    showFatalError('KataGo 引擎加载失败：' + m.error);
+  } else if(m.type === 'result'){
+    const p = kgPending.get(m.id);
+    if(p){ kgPending.delete(m.id); p(m.data); }
+  }
+};
+kgWorker.onerror = e => {
+  showFatalError('KataGo Worker 错误：' + (e.message || '脚本加载异常'));
+};
+function showFatalError(msg){
+  console.error('[KataGo]', msg);
+  aiState.textContent = '引擎错误';
+  loadingEl.classList.remove('hide');
+  loadingText.textContent = msg;
+  loadingFill.style.width = '100%';
+  loadingFill.style.background = '#e8786a';
+  if(!document.getElementById('retry-btn')){
+    const btn = document.createElement('button');
+    btn.id = 'retry-btn';
+    btn.textContent = '重新加载';
+    btn.style.cssText = 'margin-top:14px;padding:7px 18px;border:1px solid rgba(92,232,210,.45);border-radius:999px;background:transparent;color:var(--accent);font-size:11px;letter-spacing:.1em;cursor:pointer';
+    btn.onclick = () => location.reload();
+    document.getElementById('loading-box').appendChild(btn);
+  }
+}
+kgWorker.postMessage({ type:'init' });
+
+function kataQuery(query){
+  return new Promise(resolve => {
+    const id = ++kgQueryId;
+    kgPending.set(id, resolve);
+    kgWorker.postMessage({ type:'query', id, query });
+  });
+}
+
+const history = [];
+const ENGINE_BASE = { size:19, rules:'chinese', komi:KOMI };
+async function searchPair(){
+  const lv = LEVELS[currentLevel];
+  let bRes, wRes;
+  try{
+    bRes = await kataQuery({ ...ENGINE_BASE, moves:history, ...BLACK_CFG });
+    if(!bRes || bRes.error) return { error:(bRes && bRes.error) || '黑方搜索失败' };
+    const bInfo = bRes.moveInfos && bRes.moveInfos[0];
+    const bMove = parseGtp(bInfo && bInfo.move); // null 表示 pass
+    const bHist = bMove ? ['B', ...bMove] : ['B', -1, -1];
+
+    wRes = await kataQuery({ ...ENGINE_BASE, moves:[...history, bHist],
+      visits:lv.visits, wideRootNoise:lv.wideRootNoise,
+      rootPolicyTemperature:lv.rootPolicyTemperature, maxTime:lv.maxTime });
+    if(!wRes || wRes.error) return { error:(wRes && wRes.error) || '白方搜索失败' };
+    const wInfo = wRes.moveInfos && wRes.moveInfos[0];
+    const wMove = parseGtp(wInfo && wInfo.move);
+
+    return {
+      pair:[bMove, wMove],
+      blackInfo:bInfo, whiteInfo:wInfo,
+      blackVisits:bRes.visits, whiteVisits:wRes.visits
+    };
+  }catch(err){
+    return { error:err && err.message ? err.message : String(err) };
+  }
+}
+
+function makeSearch(){
+  const v = { done:false, data:null };
+  searchPair().then(d => { v.done = true; v.data = d; });
+  return v;
+}
+
+// 与人对弈：人已落黑子，仅为机器人（白方）搜索应手
+async function searchWhite(){
+  const lv = LEVELS[currentLevel];
+  try{
+    const res = await kataQuery({ ...ENGINE_BASE, moves:history,
+      visits:lv.visits, wideRootNoise:lv.wideRootNoise,
+      rootPolicyTemperature:lv.rootPolicyTemperature, maxTime:lv.maxTime });
+    if(!res || res.error) return { error:(res && res.error) || '机器人搜索失败' };
+    const info = res.moveInfos && res.moveInfos[0];
+    const wMove = parseGtp(info && info.move); // null = pass
+    return { move:wMove, info, visits:res.visits };
+  }catch(err){
+    return { error:err && err.message ? err.message : String(err) };
+  }
+}
+function makeWhiteSearch(){
+  const v = { done:false, data:null };
+  searchWhite().then(d => { v.done = true; v.data = d; });
+  return v;
+}
+
+// ============ 配置面板折叠与模式切换 ============
+const cfgPanel = document.getElementById('difficulty');
+const cfgToggle = document.getElementById('cfg-toggle');
+const cfgToggleText = document.getElementById('cfg-toggle-text');
+function setCfgCollapsed(flag){
+  cfgPanel.classList.toggle('collapsed', flag);
+  cfgToggleText.textContent = flag ? '展开' : '收起';
+  cfgToggle.setAttribute('aria-expanded', String(!flag));
+  try{ localStorage.setItem('embodied-go-cfg-collapsed', flag ? '1' : '0'); }catch(e){}
+}
+cfgToggle.addEventListener('click', () => setCfgCollapsed(!cfgPanel.classList.contains('collapsed')));
+try{ if(localStorage.getItem('embodied-go-cfg-collapsed') === '1') setCfgCollapsed(true); }catch(e){}
+
+document.getElementById('levels').addEventListener('click', e => {
+  const btn = e.target.closest('.lv');
+  if(!btn) return;
+  currentLevel = btn.dataset.lv;
+  document.querySelectorAll('.lv').forEach(b => b.classList.toggle('active', b === btn));
+  aiDetail.textContent = LEVELS[currentLevel].label;
+  aiState.textContent = (mode === 'human' && humanTurn && !activePair) ? '请点击棋盘落子' : '下一手生效';
+});
+
+document.getElementById('modes').addEventListener('click', e => {
+  const btn = e.target.closest('.mode-btn');
+  if(!btn || btn.dataset.mode === mode) return;
+  setMode(btn.dataset.mode);
+});
+
+// ============ 渲染器与相机 ============
+const container = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.28;
+container.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x070c12);
+scene.fog = new THREE.FogExp2(0x070c12, 0.014);
+
+const camera = new THREE.PerspectiveCamera(42, innerWidth/innerHeight, 0.1, 140);
+camera.position.set(15.8, 10.6, -13.2);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.055;
+controls.target.set(0, 1.4, 0.2);
+controls.minDistance = 7;
+controls.maxDistance = 38;
+controls.maxPolarAngle = Math.PI * 0.48;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.85;
+
+// ============ 灯光与环境 ============
+scene.add(new THREE.HemisphereLight(0x8fb8c9, 0x0b1118, 0.68));
+const key = new THREE.SpotLight(0xfff1dc, 340, 55, Math.PI/4.2, 0.55, 1.4);
+key.position.set(2, 17, 4);
+key.target.position.set(0, 0.9, 0);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.bias = -0.0004;
+key.shadow.radius = 4;
+scene.add(key, key.target);
+const rim = new THREE.PointLight(0x3fe0cf, 75, 28, 1.6);
+rim.position.set(-9, 5.5, -8);
+scene.add(rim);
+const warm = new THREE.PointLight(0xffb877, 38, 22, 1.8);
+warm.position.set(9, 4, 7);
+scene.add(warm);
+
+const floor = new THREE.Mesh(
+  new THREE.CircleGeometry(34, 96),
+  new THREE.MeshStandardMaterial({ color:0x0c141d, roughness:0.82, metalness:0.18 })
+);
+floor.rotation.x = -Math.PI/2;
+floor.receiveShadow = true;
+scene.add(floor);
+const grid = new THREE.GridHelper(56, 56, 0x1d3b42, 0x12232c);
+grid.position.y = 0.004;
+grid.material.transparent = true;
+grid.material.opacity = 0.5;
+scene.add(grid);
+
+function ring(radius, tube, color, opacity, y=0.02){
+  const m = new THREE.Mesh(
+    new THREE.TorusGeometry(radius, tube, 10, 200),
+    new THREE.MeshBasicMaterial({ color, transparent:true, opacity })
+  );
+  m.rotation.x = Math.PI/2; m.position.y = y;
+  return m;
+}
+scene.add(ring(5.85, 0.018, 0x5ce8d2, 0.42));
+scene.add(ring(6.08, 0.008, 0x5ce8d2, 0.13));
+scene.add(ring(8.8, 0.01, 0x2a5c62, 0.24));
+scene.add(ring(13.0, 0.008, 0x1d4148, 0.16));
+
+const pedestalMat = new THREE.MeshStandardMaterial({ color:0x17212b, roughness:0.45, metalness:0.55 });
+const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.5, 0.6, 48), pedestalMat);
+pedestal.position.y = 0.3; pedestal.castShadow = true; pedestal.receiveShadow = true;
+scene.add(pedestal);
+const table = new THREE.Mesh(new THREE.CylinderGeometry(4.45, 4.38, 0.16, 80), pedestalMat);
+table.position.y = 0.64; table.castShadow = true; table.receiveShadow = true;
+scene.add(table);
+const tableTrim = new THREE.Mesh(
+  new THREE.TorusGeometry(4.42, 0.016, 8, 110),
+  new THREE.MeshStandardMaterial({ color:0x4c6470, roughness:0.3, metalness:0.8 })
+);
+tableTrim.rotation.x = Math.PI/2; tableTrim.position.y = 0.64;
+scene.add(tableTrim);
+
+// ============ 19 路标准棋盘 ============
+const N = 19, STEP = 0.25, SPAN = (N-1)*STEP;
+const BOARD_TOP = 0.96;
+const boardSize = 5.05;
+const STARS = [[3,3],[3,9],[3,15],[9,3],[9,9],[9,15],[15,3],[15,9],[15,15]];
+
+function boardTexture(){
+  const c = document.createElement('canvas'); c.width = c.height = 1536;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0,0,1536,1536);
+  grad.addColorStop(0,'#e3c08a'); grad.addColorStop(0.5,'#d7ad72'); grad.addColorStop(1,'#cfa066');
+  g.fillStyle = grad; g.fillRect(0,0,1536,1536);
+  for(let i=0;i<280;i++){
+    const y = Math.random()*1536;
+    g.strokeStyle = `rgba(122,78,36,${0.025+Math.random()*0.05})`;
+    g.lineWidth = 0.6 + Math.random()*2.6;
+    g.beginPath();
+    for(let x=0;x<=1536;x+=40){
+      const yy = y + Math.sin(x*0.006 + i)*4 + Math.sin(x*0.016 + i*0.7)*1.5;
+      x===0 ? g.moveTo(x,yy) : g.lineTo(x,yy);
+    }
+    g.stroke();
+  }
+  const pad = (1536 - 1536*(SPAN/boardSize))/2;
+  const d = (1536 - 2*pad)/(N-1);
+  g.strokeStyle = '#1d1209'; g.lineWidth = 5.4;
+  for(let i=0;i<N;i++){
+    const p = pad + i*d;
+    g.beginPath(); g.moveTo(pad,p); g.lineTo(1536-pad,p); g.stroke();
+    g.beginPath(); g.moveTo(p,pad); g.lineTo(p,1536-pad); g.stroke();
+  }
+  g.fillStyle = '#170e07';
+  for(const [i,j] of STARS){
+    g.beginPath(); g.arc(pad+i*d, pad+j*d, i===9&&j===9 ? 9 : 7.5, 0, Math.PI*2); g.fill();
+  }
+  g.strokeStyle = 'rgba(45,28,14,0.7)'; g.lineWidth = 5;
+  g.strokeRect(pad-14, pad-14, 1536-2*(pad-14), 1536-2*(pad-14));
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return tex;
+}
+const board = new THREE.Mesh(
+  new THREE.BoxGeometry(boardSize, 0.30, boardSize),
+  new THREE.MeshStandardMaterial({ color:0x8a5f35, roughness:0.48, metalness:0.05 })
+);
+board.position.y = BOARD_TOP - 0.15;
+board.castShadow = true; board.receiveShadow = true;
+scene.add(board);
+const boardFace = new THREE.Mesh(
+  new THREE.PlaneGeometry(boardSize, boardSize),
+  new THREE.MeshStandardMaterial({ map: boardTexture(), roughness:0.44, metalness:0.02 })
+);
+boardFace.rotation.x = -Math.PI/2;
+boardFace.position.y = BOARD_TOP + 0.002;
+boardFace.receiveShadow = true;
+scene.add(boardFace);
+
+const STONE_Y = BOARD_TOP + 0.045;
+const STONE_R = 0.106;
+const stoneGeo = new THREE.SphereGeometry(STONE_R, 26, 18);
+stoneGeo.scale(1, 0.42, 1);
+const blackMat = new THREE.MeshPhysicalMaterial({ color:0x11161b, roughness:0.16, metalness:0.08, clearcoat:0.9, clearcoatRoughness:0.12 });
+const whiteMat = new THREE.MeshPhysicalMaterial({ color:0xf4f0e6, roughness:0.22, metalness:0.0, clearcoat:0.7, clearcoatRoughness:0.18 });
+const pointOf = (col,row) => new THREE.Vector3((col-(N-1)/2)*STEP, STONE_Y, (row-(N-1)/2)*STEP);
+function makeStone(isBlack){
+  const m = new THREE.Mesh(stoneGeo, isBlack?blackMat:whiteMat);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+function bowl(x, z, isBlack){
+  const g = new THREE.Group();
+  const pts = [
+    new THREE.Vector2(0.001,0), new THREE.Vector2(0.30,0), new THREE.Vector2(0.42,0.12),
+    new THREE.Vector2(0.47,0.30), new THREE.Vector2(0.45,0.40), new THREE.Vector2(0.41,0.40),
+    new THREE.Vector2(0.42,0.30), new THREE.Vector2(0.36,0.14), new THREE.Vector2(0.001,0.10)
+  ];
+  const body = new THREE.Mesh(
+    new THREE.LatheGeometry(pts, 40),
+    new THREE.MeshStandardMaterial({ color:0x5a3d26, roughness:0.45, metalness:0.08, side:THREE.DoubleSide })
+  );
+  body.castShadow = true; body.receiveShadow = true;
+  g.add(body);
+  for(let i=0;i<9;i++){
+    const a = i*2.399, r = 0.09 + (i%3)*0.085;
+    const s = makeStone(isBlack);
+    s.scale.setScalar(0.72);
+    s.position.set(Math.cos(a)*r, 0.26 + (i%2)*0.045, Math.sin(a)*r);
+    s.rotation.z = (i%3-1)*0.22;
+    g.add(s);
+  }
+  g.position.set(x, 0.72, z);
+  return g;
+}
+scene.add(bowl(3.78, 1.18, true));
+scene.add(bowl(-3.78, -1.18, false));
+
+// ============ 拟人双臂机器人 ============
+const ROBOT_SCALE = 1.45;
+const shellMat = new THREE.MeshStandardMaterial({ color:0xe4ebf0, roughness:0.34, metalness:0.14 });
+const darkMat  = new THREE.MeshStandardMaterial({ color:0x1b2530, roughness:0.38, metalness:0.62 });
+const jointMat = new THREE.MeshStandardMaterial({ color:0x34424f, roughness:0.24, metalness:0.85 });
+const glowMat  = new THREE.MeshStandardMaterial({ color:0x113a38, emissive:0x5ce8d2, emissiveIntensity:1.7, roughness:0.2 });
+const visorMat = new THREE.MeshPhysicalMaterial({ color:0x060b10, roughness:0.08, metalness:0.2, clearcoat:1.0 });
+
+const robot = new THREE.Group();
+robot.scale.setScalar(ROBOT_SCALE);
+scene.add(robot);
+
+const base = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.78, 0.26, 48), darkMat);
+base.position.y = 0.24; base.castShadow = true; base.receiveShadow = true;
+robot.add(base);
+const baseGlow = new THREE.Mesh(new THREE.TorusGeometry(0.74, 0.018, 8, 64), glowMat);
+baseGlow.rotation.x = Math.PI/2; baseGlow.position.y = 0.24;
+robot.add(baseGlow);
+for(const sx of [-1,1]){
+  const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.10,24), jointMat);
+  wheel.rotation.z = Math.PI/2; wheel.position.set(sx*0.72, 0.17, 0);
+  wheel.castShadow = true;
+  robot.add(wheel);
+}
+const column = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.42, 32), jointMat);
+column.position.y = 0.55; column.castShadow = true;
+robot.add(column);
+
+const torsoPts = [
+  [0.001,0],[0.52,0],[0.60,0.14],[0.60,0.48],[0.54,0.84],
+  [0.44,1.12],[0.34,1.28],[0.26,1.34],[0.001,1.35]
+].map(([r,y])=>new THREE.Vector2(r,y));
+const torso = new THREE.Mesh(new THREE.LatheGeometry(torsoPts, 48), shellMat);
+torso.position.y = 0.72; torso.castShadow = true; torso.receiveShadow = true;
+robot.add(torso);
+const chestRing = new THREE.Mesh(new THREE.TorusGeometry(0.40, 0.018, 10, 56), glowMat);
+chestRing.rotation.x = Math.PI/2; chestRing.position.set(0, 1.62, -0.10);
+robot.add(chestRing);
+const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.18,0.20,24), darkMat);
+neck.position.y = 2.12; robot.add(neck);
+
+const tray = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.18, 0.42), darkMat);
+tray.position.set(0, 1.10, -0.58); tray.castShadow = true;
+robot.add(tray);
+for(const sx of [-1,1]){
+  const cell = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.17, 0.17, 0.04, 24),
+    new THREE.MeshStandardMaterial({ color: sx>0 ? 0x14191f : 0xe9e4d8, roughness:0.3 })
+  );
+  cell.position.set(sx*0.27, 1.20, -0.60);
+  robot.add(cell);
+}
+
+const head = new THREE.Group();
+head.position.set(0, 2.48, -0.04);
+robot.add(head);
+const skull = new THREE.Mesh(new THREE.SphereGeometry(0.42, 36, 28), shellMat);
+skull.scale.set(1, 1.06, 0.96); skull.castShadow = true;
+head.add(skull);
+const visor = new THREE.Mesh(new THREE.SphereGeometry(0.36, 32, 24), visorMat);
+visor.scale.set(0.94, 0.58, 0.42); visor.position.set(0, 0.02, -0.29);
+head.add(visor);
+const eyes = [];
+for(const sx of [-1,1]){
+  const e = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.085, 6, 12), glowMat.clone());
+  e.rotation.z = Math.PI/2; e.position.set(sx*0.125, 0.03, -0.425);
+  head.add(e); eyes.push(e);
+}
+for(const sx of [-1,1]){
+  const ear = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.014, 8, 40), glowMat);
+  ear.rotation.y = Math.PI/2; ear.position.set(sx*0.40, 0, 0);
+  head.add(ear);
+}
+
+const L1 = 3.50, L2 = 3.40;
+const SHOULDER_L = new THREE.Vector3(-0.78, 1.90, -0.08);
+const SHOULDER_R = new THREE.Vector3( 0.78, 1.90, -0.08);
+const UP = new THREE.Vector3(0,1,0);
+function limb(len, r){
+  const g = new THREE.Group();
+  const seg = new THREE.Mesh(new THREE.CapsuleGeometry(r, len - 2*r, 10, 20), shellMat);
+  seg.castShadow = true;
+  g.add(seg);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(r+0.008, r+0.008, 0.06, 20), darkMat);
+  band.position.y = len*0.22;
+  g.add(band);
+  return g;
+}
+function makeArm(){
+  const upper = limb(L1, 0.17), fore = limb(L2, 0.135);
+  const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.23, 24, 18), jointMat);
+  shoulder.castShadow = true;
+  const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.18, 24, 18), jointMat);
+  elbow.castShadow = true;
+  const wrist = new THREE.Group();
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.115, 0.18, 20), darkMat);
+  core.position.y = -0.07; core.castShadow = true;
+  wrist.add(core);
+  const glow = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.013, 8, 28), glowMat);
+  glow.rotation.x = Math.PI/2; glow.position.y = -0.025;
+  wrist.add(glow);
+  const fingers = [];
+  for(const sx of [-1,1]){
+    const f = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.22, 0.07), jointMat);
+    f.position.set(sx*0.095, -0.24, 0); f.castShadow = true;
+    wrist.add(f); fingers.push(f);
+  }
+  scene.add(upper, fore, shoulder, elbow, wrist);
+  return { upper, fore, shoulder, elbow, wrist, fingers };
+}
+const armR = makeArm();
+const armL = makeArm();
+const heldBlack = makeStone(true);  heldBlack.scale.setScalar(0.92); heldBlack.visible = false;
+const heldWhite = makeStone(false); heldWhite.scale.setScalar(0.92); heldWhite.visible = false;
+scene.add(heldBlack, heldWhite);
+
+function solveArm(arm, target, shoulderLocal, outward, grip, held){
+  const S = robot.localToWorld(shoulderLocal.clone());
+  const V = target.clone().sub(S);
+  const d = Math.min(Math.max(V.length(), Math.abs(L1-L2)+0.06), L1+L2-0.06);
+  const dir = V.clone().normalize();
+  const a = (L1*L1 - L2*L2 + d*d) / (2*d);
+  const h = Math.sqrt(Math.max(0, L1*L1 - a*a));
+  const perp = UP.clone().addScaledVector(dir, -dir.y);
+  if(perp.lengthSq() < 0.001) perp.set(1,0,0);
+  perp.normalize().multiplyScalar(0.62).addScaledVector(outward, 0.95).normalize();
+  const E = S.clone().addScaledVector(dir, a).addScaledVector(perp, h);
+  const align = (mesh, from, to) => {
+    mesh.position.copy(from).add(to).multiplyScalar(0.5);
+    mesh.quaternion.setFromUnitVectors(UP, to.clone().sub(from).normalize());
+  };
+  align(arm.upper, S, E);
+  align(arm.fore, E, target);
+  arm.shoulder.position.copy(S);
+  arm.elbow.position.copy(E);
+  arm.wrist.position.copy(target);
+  arm.wrist.quaternion.identity();
+  arm.fingers[0].position.x = -grip*0.095;
+  arm.fingers[1].position.x =  grip*0.095;
+  held.position.copy(target).add(new THREE.Vector3(0, -0.25, 0));
+}
+
+function planPose(A, B, kind='dual'){
+  // kind: 'dual' 双臂 | 'whiteOnly' 仅左臂 | 'blackOnly' 仅右臂
+  const single = kind !== 'dual';
+  const needR = kind !== 'whiteOnly', needL = kind !== 'blackOnly';
+  let best = null;
+  const rMin = single ? 5.35 : 5.75, rMax = single ? 6.60 : 6.45;
+  const tMin = single ? -2.80 : -2.10, tMax = single ? 2.80 : 2.10;
+  for(let R=rMin; R<=rMax; R+=0.14){
+    for(let th=tMin; th<=tMax; th+=0.06){
+      robot.position.set(Math.sin(th)*R, 0, Math.cos(th)*R);
+      robot.rotation.y = th;
+      robot.updateMatrixWorld(true);
+      const dR = (needR && A) ? robot.localToWorld(SHOULDER_R.clone()).distanceTo(A) : 0;
+      const dL = (needL && B) ? robot.localToWorld(SHOULDER_L.clone()).distanceTo(B) : 0;
+      if((needR && A && dR > L1+L2-0.30) || (needL && B && dL > L1+L2-0.30)) continue;
+      let cost;
+      if(kind==='whiteOnly') cost = dL*2.5 + Math.abs(th)*0.35 + (R-rMin)*0.5;
+      else if(kind==='blackOnly') cost = dR*2.5 + Math.abs(th)*0.35 + (R-rMin)*0.5;
+      else cost = Math.max(dR,dL)*2 + (dR+dL)*0.30 + Math.abs(th)*0.35 + (R-5.75)*0.5;
+      if(!best || cost < best.cost) best = { R, th, cost };
+    }
+  }
+  return best || { R:5.95, th:0 };
+}
+
+// ============ 对弈状态机 ============
+const D = { think:0.45, grab:0.28, lift:0.52, place:1.00, release:0.25, retreat:0.65 };
+const T1 = D.think, T2 = T1+D.grab, T3 = T2+D.lift, T4 = T3+D.place, T5 = T4+D.release;
+const CYCLE = T5 + D.retreat;
+const smooth = x => { x = Math.min(1, Math.max(0, x)); return x*x*(3-2*x); };
+
+const ripples = [];
+const placed = new Map();
+const capturedFades = [];
+function addRipple(pos, color){
+  const m = new THREE.Mesh(
+    new THREE.RingGeometry(0.08, 0.115, 40),
+    new THREE.MeshBasicMaterial({ color, transparent:true, opacity:0.85, side:THREE.DoubleSide, depthWrite:false })
+  );
+  m.rotation.x = -Math.PI/2;
+  m.position.set(pos.x, BOARD_TOP + 0.006, pos.z);
+  scene.add(m);
+  ripples.push({ mesh:m, age:0 });
+}
+function dropStone(key, coord, isBlack){
+  const s = makeStone(isBlack);
+  s.position.copy(pointOf(coord[0], coord[1]));
+  s.scale.setScalar(0.01);
+  scene.add(s);
+  placed.set(key, { mesh:s, age:0 });
+  addRipple(s.position, isBlack ? 0x5ce8d2 : 0xffd9a0);
+  clickSound();
+}
+function captureStoneVisual(coord){
+  const k = keyOf(coord[0], coord[1]);
+  const v = placed.get(k);
+  if(!v) return;
+  placed.delete(k);
+  capturedFades.push({ mesh:v.mesh, age:0 });
+  addRipple(pointOf(coord[0], coord[1]), 0xff9a7a);
+}
+function clearBoard(){
+  for(const v of placed.values()) scene.remove(v.mesh);
+  placed.clear();
+  for(const f of capturedFades) scene.remove(f.mesh);
+  capturedFades.length = 0;
+  for(const r of ripples) scene.remove(r.mesh);
+  ripples.length = 0;
+  resetRules();
+}
+let audioCtx = null, audioUnlocked = false;
+function unlockAudio(){
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    audioUnlocked = true;
+  }catch(e){}
+}
+addEventListener('pointerdown', unlockAudio, { once:true });
+addEventListener('keydown', unlockAudio, { once:true });
+function clickSound(){
+  try{
+    if(!audioUnlocked) return;
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const buf = audioCtx.createBuffer(1, audioCtx.sampleRate*0.09, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for(let i=0;i<data.length;i++) data[i] = (Math.random()*2-1)*Math.exp(-i/380);
+    const src = audioCtx.createBufferSource(); src.buffer = buf;
+    const filter = audioCtx.createBiquadFilter(); filter.type='bandpass'; filter.frequency.value=1250; filter.Q.value=1.4;
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.24, now); gain.gain.exponentialRampToValueAtTime(0.001, now+0.09);
+    src.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+    src.start(now);
+  }catch(e){}
+}
+
+// ============ 围棋规则引擎：提子 / 禁自杀 / 打劫 / 终局 ============
+const EMPTY = 0, BLACK = 1, WHITE = 2;
+const boardGrid = Array.from({length:N}, () => new Uint8Array(N));
+const seenPositions = new Set();
+const keyOf = (c, r) => `${c},${r}`;
+const inBoard = (c, r) => c>=0 && c<N && r>=0 && r<N;
+const posSignature = () => boardGrid.map(row => Array.from(row).join('')).join('');
+const coordToGtp = (c, r) => (c>=0 && c<N && r>=0 && r<N) ? COLS[c] + (19 - r) : '—';
+const koMarker = new THREE.Mesh(
+  new THREE.RingGeometry(0.115, 0.155, 40),
+  new THREE.MeshBasicMaterial({ color:0xffa96a, transparent:true, opacity:0.9, side:THREE.DoubleSide, depthWrite:false })
+);
+koMarker.rotation.x = -Math.PI/2;
+koMarker.visible = false;
+scene.add(koMarker);
+
+let koPoint = null;
+let captures = { B:0, W:0 };
+let consecutivePasses = 0;
+let gameEnded = false;
+
+function resetRules(){
+  for(const row of boardGrid) row.fill(EMPTY);
+  seenPositions.clear();
+  seenPositions.add(posSignature());
+  koPoint = null; koMarker.visible = false;
+  captures = { B:0, W:0 };
+  consecutivePasses = 0;
+  gameEnded = false;
+  document.getElementById('v-capture').textContent = '0 : 0';
+  document.getElementById('ko-info').textContent = '无';
+  document.getElementById('result').classList.remove('show');
+}
+resetRules();
+
+function groupAt(c, r){
+  const color = boardGrid[r][c];
+  if(!color) return null;
+  const stones = [], liberties = new Set();
+  const stack = [[c,r]], visited = new Set([keyOf(c,r)]);
+  while(stack.length){
+    const [x,y] = stack.pop();
+    stones.push([x,y]);
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=x+dx, ny=y+dy;
+      if(!inBoard(nx,ny)) continue;
+      const v = boardGrid[ny][nx];
+      if(v===EMPTY) liberties.add(keyOf(nx,ny));
+      else if(v===color && !visited.has(keyOf(nx,ny))){ visited.add(keyOf(nx,ny)); stack.push([nx,ny]); }
+    }
+  }
+  return { color, stones, liberties };
+}
+function collectCaptures(color, c, r){
+  const opp = color===BLACK ? WHITE : BLACK;
+  const taken = [];
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    const nx=c+dx, ny=r+dy;
+    if(!inBoard(nx,ny) || boardGrid[ny][nx]!==opp) continue;
+    const g = groupAt(nx,ny);
+    if(g && g.liberties.size===0){
+      for(const s of g.stones){ taken.push(s); boardGrid[s[1]][s[0]] = EMPTY; }
+    }
+  }
+  return taken;
+}
+// 合法性与提子预演（不改变最终棋盘状态）
+function checkMove(color, c, r){
+  if(gameEnded) return { ok:false, reason:'对局已结束' };
+  if(!inBoard(c,r)) return { ok:false, reason:'落点越界' };
+  if(boardGrid[r][c] !== EMPTY) return { ok:false, reason:'此处已有棋子' };
+  if(koPoint && koPoint[0]===c && koPoint[1]===r) return { ok:false, reason:'劫点不可立即回提' };
+  boardGrid[r][c] = color;
+  const captured = collectCaptures(color, c, r);
+  const own = groupAt(c,r);
+  const suicide = !own || own.liberties.size===0;
+  const repeat = seenPositions.has(posSignature());
+  boardGrid[r][c] = EMPTY;
+  for(const s of captured) boardGrid[s[1]][s[0]] = (color===BLACK ? WHITE : BLACK);
+  if(suicide) return { ok:false, reason:'禁着点（不能自杀）' };
+  if(repeat) return { ok:false, reason:'全局同形禁着（打劫）' };
+  return { ok:true, captured };
+}
+// 执行一手：更新规则棋盘、3D 棋子、提子与劫点
+function commitMove(colorCode, coord){
+  if(!coord) return commitPass(colorCode);
+  const color = colorCode==='B' ? BLACK : WHITE;
+  const [c,r] = coord;
+  const check = checkMove(color, c, r);
+  if(!check.ok){ showNotice(check.reason); return false; }
+  boardGrid[r][c] = color;
+  const taken = collectCaptures(color, c, r);
+  dropStone(keyOf(c,r), coord, color===BLACK);
+  for(const s of taken) captureStoneVisual(s);
+  captures[colorCode] += taken.length;
+  // 简单劫：本手仅提一子，且落子单子只剩被提点一口气 → 对方不可立即回提
+  const own = groupAt(c,r);
+  koPoint = (taken.length===1 && own && own.stones.length===1 && own.liberties.size===1) ? taken[0] : null;
+  if(koPoint){
+    const p = pointOf(koPoint[0], koPoint[1]);
+    koMarker.position.set(p.x, BOARD_TOP + 0.009, p.z);
+    koMarker.visible = true;
+    document.getElementById('ko-info').textContent = coordToGtp(koPoint[0], koPoint[1]) + ' 不可回提';
+  } else {
+    koMarker.visible = false;
+    document.getElementById('ko-info').textContent = '无';
+  }
+  seenPositions.add(posSignature());
+  history.push([colorCode, c, r]);
+  consecutivePasses = 0;
+  document.getElementById('v-capture').textContent = `${captures.B} : ${captures.W}`;
+  checkEndByRules();
+  return true;
+}
+function commitPass(colorCode){
+  if(gameEnded) return false;
+  history.push([colorCode, -1, -1]); // KataGo 分析协议中的 pass 编码
+  consecutivePasses++;
+  koPoint = null; koMarker.visible = false;
+  document.getElementById('ko-info').textContent = '无';
+  checkEndByRules();
+  return true;
+}
+function boardFull(){
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(boardGrid[r][c]===EMPTY) return false;
+  return true;
+}
+function areaScore(){
+  let bStones=0, wStones=0, bTerr=0, wTerr=0;
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+    if(boardGrid[r][c]===BLACK) bStones++;
+    else if(boardGrid[r][c]===WHITE) wStones++;
+  }
+  const visited = new Set();
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+    if(boardGrid[r][c]!==EMPTY || visited.has(keyOf(c,r))) continue;
+    const stack=[[c,r]], region=[]; const touch=new Set();
+    visited.add(keyOf(c,r));
+    while(stack.length){
+      const [x,y]=stack.pop(); region.push([x,y]);
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+        const nx=x+dx, ny=y+dy;
+        if(!inBoard(nx,ny)) continue;
+        const v=boardGrid[ny][nx];
+        if(v===EMPTY && !visited.has(keyOf(nx,ny))){ visited.add(keyOf(nx,ny)); stack.push([nx,ny]); }
+        else if(v!==EMPTY) touch.add(v);
+      }
+    }
+    if(touch.size===1){
+      if(touch.has(BLACK)) bTerr += region.length;
+      else wTerr += region.length;
+    }
+  }
+  return { black:bStones+bTerr, white:wStones+wTerr, bStones, wStones, bTerr, wTerr };
+}
+function checkEndByRules(){
+  if(gameEnded) return true;
+  if(consecutivePasses >= 2 || boardFull()){ finishGame(); return true; }
+  return false;
+}
+let gameEpoch = 0;
+async function finishGame(){
+  if(gameEnded || finishing) return;
+  const epoch = gameEpoch;
+  gameEnded = true; finishing = true;
+  search = null; activePair = null; activePose = null;
+  hidePreview();
+  aiState.textContent = '对局结束';
+  aiDot.classList.add('on');
+  const local = areaScore();
+  let lead = local.black - local.white - KOMI; // 黑方领先目数，正=黑胜
+  let source = '中国规则数子';
+  try{
+    const res = await kataQuery({ ...ENGINE_BASE, moves:history, visits:32, maxTime:4 });
+    const sl = res && res.rootInfo && res.rootInfo.scoreLead;
+    if(typeof sl === 'number' && isFinite(sl)){ lead = sl; source = 'KataGo 中国规则终局评估'; }
+  }catch(e){}
+  if(epoch !== gameEpoch){ finishing = false; return; }
+  const abs = Math.abs(lead).toFixed(1);
+  document.getElementById('r-title').textContent = lead > 0 ? '黑方胜出' : '白方胜出';
+  document.getElementById('r-score').textContent = (lead > 0 ? '黑胜 ' : '白胜 ') + abs + ' 目';
+  document.getElementById('r-detail').innerHTML =
+    `贴目 ${KOMI} · 提子 黑 ${captures.B} : 白 ${captures.W}<br>` +
+    `黑 ${local.black} 目（子 ${local.bStones} + 空 ${local.bTerr}）· 白 ${local.white} 目（子 ${local.wStones} + 空 ${local.wTerr}）<br>` +
+    `${source}`;
+  document.getElementById('result').classList.add('show');
+  updateHud('终局 · 中国规则数子');
+  finishing = false;
+}
+let finishing = false;
+
+const vMove = document.getElementById('v-move');
+const vSide = document.getElementById('v-side');
+const vPhase = document.getElementById('v-phase');
+let t = 0, playing = true, speed = 1;
+let robotTheta = 0, robotR = 5.95;
+let activePair = null, activePose = null, committed = false;
+let search = null, gameOverTimer = 0, lastPhase = '';
+let aiShownVisits = '—', aiShownWinrate = '—';
+let poseInit = false;
+let activeKind = 'dual'; // 'dual' = 双臂同步落黑白；'whiteOnly' = 机器人单臂落白子
+let humanLastMove = null;
+let notice = '', noticeUntil = 0;
+function showNotice(msg, ms=1800){ notice = msg; noticeUntil = performance.now() + ms; }
+
+// ============ 与人对弈：棋盘拾取与落子预览 ============
+const stageEl = document.getElementById('stage');
+const hintEl = document.getElementById('hint');
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const previewStone = makeStone(true);
+previewStone.material = blackMat.clone();
+previewStone.material.transparent = true;
+previewStone.material.opacity = 0.42;
+previewStone.visible = false;
+scene.add(previewStone);
+const hoverRing = new THREE.Mesh(
+  new THREE.RingGeometry(0.13, 0.165, 40),
+  new THREE.MeshBasicMaterial({ color:0x5ce8d2, transparent:true, opacity:0.85, side:THREE.DoubleSide, depthWrite:false })
+);
+hoverRing.rotation.x = -Math.PI/2;
+hoverRing.visible = false;
+scene.add(hoverRing);
+
+function boardHit(ev){
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObject(boardFace, false);
+  if(!hits.length) return null;
+  const p = hits[0].point;
+  const col = Math.round(p.x/STEP + (N-1)/2);
+  const row = Math.round(p.z/STEP + (N-1)/2);
+  if(col<0 || col>=N || row<0 || row>=N) return null;
+  const pt = pointOf(col, row);
+  if(Math.hypot(p.x - pt.x, p.z - pt.z) > STEP*0.48) return null;
+  return [col, row];
+}
+const occupied = (col, row) => boardGrid[row][col] !== EMPTY;
+const isKo = (col, row) => !!koPoint && koPoint[0]===col && koPoint[1]===row;
+const humanCanAct = () => mode==='human' && engineReady && humanTurn && !gameEnded && gameOverTimer<=0 && (!activePair || committed);
+function hidePreview(){
+  previewStone.visible = false; hoverRing.visible = false;
+  stageEl.classList.remove('can-place');
+  hoverRing.material.color.setHex(0x5ce8d2);
+}
+function updatePreview(ev){
+  if(!humanCanAct() || !playing){
+    hidePreview(); return;
+  }
+  const hit = boardHit(ev);
+  if(!hit || occupied(hit[0], hit[1])){ hidePreview(); return; }
+  const p = pointOf(hit[0], hit[1]);
+  hoverRing.position.set(p.x, BOARD_TOP + 0.008, p.z);
+  if(isKo(hit[0], hit[1])){
+    previewStone.visible = false;
+    hoverRing.material.color.setHex(0xff8d6a);
+    hoverRing.visible = true;
+    stageEl.classList.add('can-place');
+    return;
+  }
+  hoverRing.material.color.setHex(0x5ce8d2);
+  previewStone.position.set(p.x, STONE_Y, p.z);
+  previewStone.visible = true; hoverRing.visible = true;
+  stageEl.classList.add('can-place');
+}
+renderer.domElement.addEventListener('pointermove', updatePreview);
+renderer.domElement.addEventListener('pointerleave', hidePreview);
+let pointerDown = null;
+renderer.domElement.addEventListener('pointerdown', e => {
+  pointerDown = { x:e.clientX, y:e.clientY, t:performance.now() };
+});
+renderer.domElement.addEventListener('pointerup', e => {
+  if(!pointerDown) return;
+  const moved = Math.hypot(e.clientX - pointerDown.x, e.clientY - pointerDown.y);
+  const elapsed = performance.now() - pointerDown.t;
+  pointerDown = null;
+  if(moved > 6 || elapsed > 450) return; // 拖拽旋转视角，不算落子
+  if(!humanCanAct()) return;
+  if(!playing){ showNotice('已暂停 · 点击「继续」后落子'); return; }
+  const hit = boardHit(e);
+  if(!hit) return;
+  if(occupied(hit[0], hit[1])){ showNotice('此处已有棋子'); return; }
+  if(isKo(hit[0], hit[1])){ showNotice('打劫禁着：不可立即回提'); return; }
+  humanMove(hit);
+});
+function humanMove(coord){
+  hidePreview();
+  if(!commitMove('B', coord)) return;
+  humanLastMove = coord;
+  humanTurn = false;
+  if(gameEnded) return;
+  search = makeWhiteSearch();
+  aiState.textContent = '机器人思考中';
+  aiDot.classList.remove('on');
+}
+function humanPass(){
+  if(!humanCanAct()) return;
+  if(!playing){ showNotice('已暂停 · 点击「继续」后操作'); return; }
+  hidePreview();
+  commitPass('B');
+  showNotice('你停一手');
+  if(gameEnded) return;
+  humanTurn = false;
+  search = makeWhiteSearch();
+  aiState.textContent = '机器人思考中';
+  aiDot.classList.remove('on');
+}
+
+function setMode(next){
+  if(next === mode) return;
+  mode = next;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  document.getElementById('lv-label').textContent = mode === 'human'
+    ? '机器人棋力 · KataGo 白方' : 'KataGo 对弈难度 · 白方';
+  document.getElementById('ai-winrate-label').textContent = mode === 'human'
+    ? '你的胜率（黑）' : '黑方胜率';
+  hintEl.innerHTML = mode === 'human'
+    ? '<b>点击棋盘</b> 落黑子 &nbsp;·&nbsp; <b>P</b> 停一手 &nbsp;·&nbsp; <b>拖拽</b> 旋转视角 &nbsp;·&nbsp; <b>滚轮</b> 缩放'
+    : '<b>拖拽</b> 旋转视角 &nbsp;·&nbsp; <b>滚轮</b> 缩放 &nbsp;·&nbsp; <b>空格</b> 暂停';
+  document.getElementById('btn-pass').style.display = mode === 'human' ? '' : 'none';
+  hidePreview();
+  poseInit = false; lastPhase = '';
+  newGame();
+}
+
+function newGame(){
+  gameEpoch++;
+  finishing = false;
+  clearBoard();
+  history.length = 0;
+  t = 0; committed = false; activePair = null; activePose = null;
+  activeKind = 'dual';
+  humanLastMove = null;
+  humanTurn = (mode === 'human');
+  aiShownVisits = '—'; aiShownWinrate = '—';
+  search = mode === 'human' ? null : makeSearch();
+  gameOverTimer = 0;
+  hidePreview();
+  aiState.textContent = mode === 'human' ? '请点击棋盘落子' : (engineReady ? 'KataGo 就绪' : '引擎加载中');
+  aiDot.classList.toggle('on', mode === 'ai' && engineReady);
+  vMove.textContent = '00';
+}
+function updateHud(phase){
+  const shown = performance.now() < noticeUntil ? notice : phase;
+  if(shown !== lastPhase){ vPhase.textContent = shown; lastPhase = shown; }
+  vSide.textContent = mode === 'human' ? '你执黑 · 机器人执白' : '黑 + 白 · 双臂';
+  vMove.textContent = String(placed.size).padStart(2,'0');
+  aiVisits.textContent = aiShownVisits;
+  aiWinrate.textContent = aiShownWinrate;
+  aiDetail.textContent = LEVELS[currentLevel].label;
+}
+function updateThinkPose(dt){
+  const now = performance.now();
+  torso.scale.y = 1 + Math.sin(now*0.0016)*0.010;
+  head.rotation.x = 0.22 + Math.sin(now*0.0012)*0.03;
+  head.rotation.y = Math.sin(now*0.0007)*0.06;
+  eyes.forEach(e => e.material.emissiveIntensity = 0.9 + Math.sin(now*0.0025)*0.25);
+  if(!activePose) activePose = planPose(new THREE.Vector3(0,STONE_Y,0), new THREE.Vector3(0.25,STONE_Y,0.25));
+  const k = Math.min(1, dt*2.5);
+  if(!poseInit){ robotTheta = activePose.th; robotR = activePose.R; poseInit = true; }
+  robotTheta += (activePose.th - robotTheta)*k;
+  robotR += (activePose.R - robotR)*k;
+  robot.position.set(Math.sin(robotTheta)*robotR, 0, Math.cos(robotTheta)*robotR);
+  robot.rotation.y = robotTheta;
+  robot.updateMatrixWorld(true);
+  const outR = new THREE.Vector3(1,0,0).applyQuaternion(robot.quaternion);
+  const outL = new THREE.Vector3(-1,0,0).applyQuaternion(robot.quaternion);
+  const idleR = robot.localToWorld(new THREE.Vector3( 1.25, 1.52, -1.05));
+  const idleL = robot.localToWorld(new THREE.Vector3(-1.25, 1.52, -1.05));
+  solveArm(armR, idleR, SHOULDER_R, outR, 1, heldBlack);
+  solveArm(armL, idleL, SHOULDER_L, outL, 1, heldWhite);
+  heldBlack.visible = false; heldWhite.visible = false;
+}
+
+const PHASE_LABELS = {
+  dual:      { plan:'规划站位', grab:'双臂取子', lift:'抬臂展开', place:'双手落子', release:'双指松手', retreat:'收臂' },
+  whiteOnly: { plan:'规划站位', grab:'左手取白子', lift:'抬臂', place:'机器人落白子', release:'双指松手', retreat:'收臂' },
+  blackOnly: { plan:'规划站位', grab:'右手取黑子', lift:'抬臂', place:'机器人落黑子', release:'双指松手', retreat:'收臂' }
+};
+function armPath(t, idle, pick, hover, mid, land){
+  if(t < T1) return { pos:idle.clone().lerp(pick, smooth(t/T1)), grip:1, key:'plan', dip:smooth(t/T1)*0.16 };
+  if(t < T2) return { pos:pick.clone(), grip:1-0.55*smooth((t-T1)/D.grab), key:'grab', dip:0.19 };
+  if(t < T3){
+    const k = smooth((t-T2)/D.lift), p = pick.clone().lerp(hover, k);
+    p.y += Math.sin(k*Math.PI)*0.85;
+    return { pos:p, grip:0.45, key:'lift', dip:0.10 };
+  }
+  if(t < T4){
+    const k = smooth((t-T3)/D.place);
+    return { pos:k<0.65 ? hover.clone().lerp(mid,smooth(k/0.65)) : mid.clone().lerp(land,smooth((k-0.65)/0.35)), grip:0.45, key:'place', dip:0.25 };
+  }
+  if(t < T5) return { pos:land.clone(), grip:0.45+0.55*smooth((t-T4)/D.release), key:'release', dip:0.25 };
+  const k = smooth((t-T5)/D.retreat), p = land.clone().lerp(idle, k);
+  p.y += Math.sin(k*Math.PI)*0.45;
+  return { pos:p, grip:1, key:'retreat', dip:0.04 };
+}
+
+function updateSimulation(dt){
+  if(!engineReady){ updateHud('等待 KataGo'); updateThinkPose(dt); return; }
+  if(gameEnded){ updateHud('终局 · 中国规则数子'); updateThinkPose(dt); return; }
+  if(gameOverTimer > 0){
+    gameOverTimer -= dt;
+    updateHud('本局结束 · 即将重开');
+    updateThinkPose(dt);
+    if(gameOverTimer <= 0) newGame();
+    return;
+  }
+  if(!activePair){
+    if(mode === 'human'){
+      aiState.textContent = humanTurn ? '请点击棋盘落子' : '机器人思考中';
+      aiDot.classList.toggle('on', humanTurn);
+      updateHud(humanTurn ? '请点击棋盘落子' : '机器人思考中');
+      updateThinkPose(dt);
+      if(humanTurn || !search || !search.done) return;
+      const data = search.data;
+      search = null;
+      if(data.error){
+        showFatalError('机器人对弈错误：' + data.error);
+        updateHud('KataGo 错误: ' + String(data.error).slice(0,24));
+        return;
+      }
+      if(data.move === null){
+        commitPass('W');
+        humanTurn = true;
+        hidePreview();
+        showNotice('机器人停一手');
+        aiState.textContent = gameEnded ? '对局结束' : '请点击棋盘落子';
+        aiDot.classList.add('on');
+        return;
+      }
+      activeKind = 'whiteOnly';
+      activePair = [humanLastMove, data.move];
+      activePose = planPose(null, pointOf(...data.move), 'whiteOnly');
+      robotTheta = activePose.th; robotR = activePose.R;
+      aiShownVisits = data.visits + ' visits';
+      aiShownWinrate = ((data.info && data.info.winrate != null)
+        ? (data.info.winrate*100).toFixed(1) + '%' : '—');
+      aiState.textContent = '机器人落子中';
+      aiDot.classList.add('on');
+      t = 0; committed = false; poseInit = true;
+    } else {
+      aiState.textContent = 'KataGo 思考中';
+      aiDot.classList.remove('on');
+      updateHud('KataGo 思考中');
+      updateThinkPose(dt);
+      if(!search) search = makeSearch();
+      if(!search.done) return;
+      const data = search.data;
+      search = null;
+      if(data.error){
+        showFatalError('KataGo 对弈错误：' + data.error);
+        updateHud('KataGo 错误: ' + String(data.error).slice(0,24));
+        return;
+      }
+      const [bm, wm] = data.pair;
+      if(!bm && !wm){ commitPass('B'); commitPass('W'); return; }
+      activeKind = bm && wm ? 'dual' : (bm ? 'blackOnly' : 'whiteOnly');
+      activePair = [bm, wm];
+      activePose = planPose(bm ? pointOf(...bm) : null, wm ? pointOf(...wm) : null, activeKind);
+      robotTheta = activePose.th; robotR = activePose.R;
+      aiShownVisits = data.whiteVisits + ' visits';
+      aiShownWinrate = ((data.whiteInfo && data.whiteInfo.winrate != null)
+        ? (data.whiteInfo.winrate*100).toFixed(1) + '%' : '—');
+      aiState.textContent = 'KataGo 已落子';
+      aiDot.classList.add('on');
+      t = 0; committed = false; poseInit = true;
+    }
+  }
+
+  t += dt * speed;
+  const hasR = !!activePair[0], hasL = !!activePair[1];
+  const A = activePair[0] ? pointOf(...activePair[0]) : pointOf(9,9);
+  const B = activePair[1] ? pointOf(...activePair[1]) : pointOf(9,9);
+  const pickR = robot.localToWorld(new THREE.Vector3( 0.52, 1.18, -0.84));
+  const pickL = robot.localToWorld(new THREE.Vector3(-0.52, 1.18, -0.84));
+  const idleR = robot.localToWorld(new THREE.Vector3( 1.25, 1.52, -1.05));
+  const idleL = robot.localToWorld(new THREE.Vector3(-1.25, 1.52, -1.05));
+  const hoverR = A.clone().add(new THREE.Vector3(0, 1.35, 0));
+  const hoverL = B.clone().add(new THREE.Vector3(0, 1.35, 0));
+  const landR = A.clone().add(new THREE.Vector3(0, 0.02, 0));
+  const landL = B.clone().add(new THREE.Vector3(0, 0.02, 0));
+  const midR = A.clone().add(new THREE.Vector3(0, 0.38, 0));
+  const midL = B.clone().add(new THREE.Vector3(0, 0.38, 0));
+
+  const pathR = armPath(t, idleR, pickR, hoverR, midR, landR);
+  const pathL = armPath(t, idleL, pickL, hoverL, midL, landL);
+  const posR = hasR ? pathR.pos : idleR.clone(), gripR = hasR ? pathR.grip : 1;
+  const posL = hasL ? pathL.pos : idleL.clone(), gripL = hasL ? pathL.grip : 1;
+  const activePath = (hasR && hasL) ? (pathR.dip >= pathL.dip ? pathR : pathL) : (hasR ? pathR : pathL);
+  const phase = PHASE_LABELS[activeKind][activePath.key];
+  const headDip = activePath.dip;
+  updateHud(phase);
+
+  const kPose = Math.min(1, dt*speed*3.4);
+  robotTheta += (activePose.th - robotTheta)*kPose;
+  robotR += (activePose.R - robotR)*kPose;
+  robot.position.set(Math.sin(robotTheta)*robotR, 0, Math.cos(robotTheta)*robotR);
+  robot.rotation.y = robotTheta;
+  robot.updateMatrixWorld(true);
+
+  const now = performance.now();
+  torso.scale.y = 1 + Math.sin(now*0.0016)*0.010;
+  head.rotation.x = headDip;
+  head.rotation.y = Math.sin(now*0.0009)*0.07;
+  eyes.forEach(e => e.material.emissiveIntensity = 1.4 + Math.sin(now*0.004)*0.35);
+
+  const outR = new THREE.Vector3(1,0,0).applyQuaternion(robot.quaternion);
+  const outL = new THREE.Vector3(-1,0,0).applyQuaternion(robot.quaternion);
+  solveArm(armR, posR, SHOULDER_R, outR, gripR, heldBlack);
+  solveArm(armL, posL, SHOULDER_L, outL, gripL, heldWhite);
+  const holding = (t >= T1 + D.grab*0.55) && (t < T4);
+  heldBlack.visible = hasR && holding;
+  heldWhite.visible = hasL && holding;
+
+  if(t >= T4 && !committed){
+    committed = true;
+    if(mode !== 'human'){
+      if(!commitMove('B', activePair[0])) commitPass('B');
+    }
+    if(!commitMove('W', activePair[1])) commitPass('W');
+    if(gameEnded){ updateHud('终局 · 中国规则数子'); return; }
+    if(mode === 'human'){
+      humanTurn = true;
+      search = null;
+      hidePreview();
+      aiState.textContent = '请点击棋盘落子';
+      aiDot.classList.add('on');
+    } else {
+      search = makeSearch();
+    }
+  }
+  if(t >= CYCLE){
+    activePair = null;
+    activePose = null;
+  }
+}
+
+// ============ 视角控制 ============
+let camMode = 'orbit', transitioning = false;
+const camGoal = new THREE.Vector3(), targetGoal = new THREE.Vector3();
+function setView(view){
+  camMode = view; transitioning = true;
+  document.getElementById('btn-orbit').classList.toggle('active', view==='orbit');
+  document.getElementById('btn-top').classList.toggle('active', view==='top');
+  document.getElementById('btn-close').classList.toggle('active', view==='close');
+  controls.autoRotate = false;
+  if(view==='orbit'){ camGoal.set(15.8, 10.6, -13.2); targetGoal.set(0,1.4,0.2); }
+  if(view==='top'){ camGoal.set(0.01, 18.5, 0.01); targetGoal.set(0,0.9,0); }
+  if(view==='close'){ camGoal.set(6.2, 5.2, 8.6); targetGoal.set(0.6, 2.3, 4.6); }
+}
+controls.addEventListener('start', ()=>{ transitioning = false; controls.autoRotate = false; });
+controls.addEventListener('end', ()=>{ if(camMode==='orbit') controls.autoRotate = true; });
+document.getElementById('btn-orbit').onclick = ()=>setView('orbit');
+document.getElementById('btn-top').onclick = ()=>setView('top');
+document.getElementById('btn-close').onclick = ()=>setView('close');
+document.getElementById('btn-play').onclick = e => {
+  playing = !playing;
+  e.target.textContent = playing ? '暂停' : '继续';
+  e.target.classList.toggle('active', playing);
+};
+document.getElementById('btn-speed').onclick = e => {
+  speed = speed===1 ? 1.8 : speed===1.8 ? 2.8 : 1;
+  e.target.textContent = speed + '×';
+};
+document.getElementById('btn-pass').onclick = ()=>humanPass();
+document.getElementById('btn-again').onclick = ()=>{
+  poseInit = false; lastPhase = ''; newGame();
+};
+document.getElementById('btn-reset').onclick = ()=>{
+  poseInit = false; lastPhase = ''; newGame();
+};
+addEventListener('keydown', e => {
+  if(e.code === 'Space'){ e.preventDefault(); document.getElementById('btn-play').click(); }
+  if(e.key === 'r' || e.key === 'R') document.getElementById('btn-reset').click();
+  if(e.key === 'p' || e.key === 'P') humanPass();
+});
+addEventListener('resize', ()=>{
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ============ 主循环 ============
+const clock = new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if(playing) updateSimulation(dt);
+
+  for(let i=ripples.length-1;i>=0;i--){
+    const r = ripples[i]; r.age += dt;
+    const k = r.age/0.75;
+    r.mesh.scale.setScalar(1 + k*4.2);
+    r.mesh.material.opacity = Math.max(0, 0.8*(1-k));
+    if(k>=1){ scene.remove(r.mesh); ripples.splice(i,1); }
+  }
+  for(const v of placed.values()){
+    if(v.age < 0.25){
+      v.age += dt;
+      v.mesh.scale.setScalar(0.01 + 0.99*smooth(v.age/0.22));
+    }
+  }
+  for(let i=capturedFades.length-1;i>=0;i--){
+    const f = capturedFades[i]; f.age += dt;
+    const k = f.age/0.45;
+    f.mesh.position.y += dt*1.3;
+    f.mesh.scale.setScalar(Math.max(0.01, 1-k));
+    if(k>=1){ scene.remove(f.mesh); capturedFades.splice(i,1); }
+  }
+  koMarker.material.opacity = 0.65 + 0.3*Math.sin(performance.now()*0.006);
+  if(transitioning){
+    camera.position.lerp(camGoal, Math.min(1, dt*3.2));
+    controls.target.lerp(targetGoal, Math.min(1, dt*3.2));
+    if(camera.position.distanceTo(camGoal) < 0.08 && controls.target.distanceTo(targetGoal) < 0.05){
+      transitioning = false;
+      controls.autoRotate = (camMode==='orbit');
+    }
+  }
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+renderer.render(scene, camera);
+</script>
+</body>
+</html>
